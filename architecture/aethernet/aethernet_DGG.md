@@ -1,18 +1,15 @@
 # Aethernet
-## Introduction & Design Philosophy
+## 1. Introduction & Design Philosophy
 AetherNet is an industrial logistics and compute mod for Hytale grounded in real-world networking and systems engineering principles. Rather than teleporting items across invisible dimensions or controlling entire factory complexes through single-block magic, AetherNet requires true physical infrastructure.
 
 ### Core Principles
-* No Magic 
-* No P2P Teleportation: Every data packet - whether a digitized ore block, a crafting command, or a status message—travels physically across laid cables, active switches, and transceivers from node to node. This means no energy transfer or any other form of transportation besides the storage system.
+* **No Magic:** All things are restricted to physical laws - in a matter that Qouality of Life is more important than realism.
+* **No P2P Teleportation:** Every data packet - whether a digitized ore block, a crafting command, or a status message—travels physically across laid cables, active switches, and transceivers from node to node. This means no energy transfer or any other form of transportation besides the storage system. (*It's Data, not magic*)
+* **Form Follows Function:** Every machine, cable, and rack has a clearly readable purpose and a tangible physical footprint in the world. Scaling up a factory means planning cable ducts, sub-distributors, and server rooms like an actual systems engineer.
+* **Scalable Complexity:** In the early game, simple point-to-point copper connections get the job done. As a base grows, natural bottlenecks in bandwidth and distance emerge, rewarding the transition to fiber-optic backbones, redundant RAID storage arrays, and decentralized caching nodes.
+* **Physical Security (Dead-Locking):** Infrastructure is tangible and protected. Connected cables and active hardware mechanically lock based on ownership permissions to prevent accidental dismantling or unauthorized tampering.
 
-Form Follows Function: Every machine, cable, and rack has a clearly readable purpose and a tangible physical footprint in the world. Scaling up a factory means planning cable ducts, sub-distributors, and server rooms like an actual systems engineer.
-
-Scalable Complexity: In the early game, simple point-to-point copper connections get the job done. As a base grows, natural bottlenecks in bandwidth and distance emerge, rewarding the transition to fiber-optic backbones, redundant RAID storage arrays, and decentralized caching nodes.
-
-Physical Security (Dead-Locking): Infrastructure is tangible and protected. Connected cables and active hardware mechanically lock based on ownership permissions to prevent accidental dismantling or unauthorized tampering.
-
-## Matter-to-Data Conversion (I/O Interfaces)
+## 2. Matter-to-Data Conversion (I/O Interfaces)
 Before items can be transported, stored, or processed within AetherNet, they must be translated from physical matter into digital data packets at the network edge—and reconstructed back into matter at their destination. Two specialized endcpoints handle this boundary: the Digitizer and the Materializer.
 
 Both of them are only endpoints of the network but they are not any terminal. This is a seperated Block.
@@ -24,9 +21,11 @@ The Digitizer is the gateway into the network. It captures physical items from t
 
 * **Operation:** Once an item enters the intake buffer, the deconstruction cycle begins. A visible scanning and disassembly animation displays real-time progress on the block. Complex items carrying heavy metadata (such as enchanted tools or filled containers) generate larger data packets than raw resource blocks.
 
-* **Module Scaling:** The base unit uses a single standardized chassis but scales via three tiers of Speed Modules. Higher-tier modules reduce the time required to complete each digitization cycle while increasing demand on the connected network uplink. The higher the speed the more data per tick.
+* **Module Scaling:** The base unit uses a single standardized chassis but scales via each three tiers of Modules.
+    * **Stack Upgrade**: Higher-tier modules increases the amnount of bloccks digitalized within a cycle, while increasing the necessary bandwith
+    * **Compression Upgrade** : Reduces the size oif a digitalized stack per operation significantly regarding to their Tier.
 
-* **Connectivity & Uplink:** Features a direct copper port alongside an SFP Transceiver Slot. A standard copper line suffices for small outposts, whereas high-throughput Digitizers running Tier 3 modules require an SFP transceiver and a fiber-optic uplink to prevent packet backpressure.
+* **Connectivity & Uplink:** Features a direct copper port alongside an SFP Transceiver Slot. A standard copper line suffices for small outposts, whereas high-throughput Digitizers running Tier 3 Stack modules require an SFP transceiver and a fiber-optic uplink to prevent packet backpressure.
 
 *  **Backpressure Handling:** If the target storage array is full or the uplink is saturated, the Digitizer cleanly pauses its cycle without destroying or dropping items.
 
@@ -39,7 +38,9 @@ The Materializer is the physical counterpart to the Digitizer. It receives reque
 
 * **Operation:** Upon receiving a data packet, the unit reconstructs the item via a matching assembly animation, outputting it into the physical world or directly into an adjacent target inventory (such as a chest or machine input).
 
-* **Module Scaling:** Mirroring the Digitizer, an installable Speed Module (Tier 1 to Tier 3) governs how rapidly incoming packets are rematerialized. Without a module installed, the unit operates at a reliable but modest baseline speed.
+* **Module Scaling:** The base unit uses a single standardized chassis but scales via each three tiers of Modules.
+    * **Stack Upgrade**: Higher-tier modules increases the amnount of blocks materialized within a cycle, while increasing the necessary bandwith and energy.
+
 
 * **Connectivity & Bandwidth:** Also equipped with a native copper port and an SFP Transceiver Slot. When requesting entire loadouts or large build kits from a terminal, a high-bandwidth connection ensures packets arrive uninterrupted so the Materializer can run at full duty cycle.
 
@@ -60,7 +61,7 @@ The Terminal is the human-machine interface of AetherNet. Unlike the Digitizer o
 
 ===
 
-## Physical Network Infrastructure (Cables, Transceivers & Switches)
+## 3. Physical Network Infrastructure (Cables, Transceivers & Switches)
 
 In AetherNet, bandwidth and signal integrity are physical properties rather than abstract numbers or channales. Every connection between two devices requires an actual cable routed through the world, supported by cable anchors (waypoints) and active switching hardware.
 
@@ -79,9 +80,11 @@ Copper is the foundational, plug-and-play networking medium. It connects directl
 * **Waypoint Length & Attenuation:** Signal degradation is calculated along the *actual routed cable length* (measured across all placed cable anchors/waypoints), not straight-line distance. Routing cleanly along walls and ceilings adds realistic cable length.
 
 * **Lossless Zone (~0–100 meters):** In between this length the bandwidth of the cable is 100%. Beyond that is a radical decreased bandwidth until it is complete 0 over the next few meters.
-The range of the cable can be extended with additional repeaters*
+The range of the cable can be extended with additional repeaters. (*see 3.3*)
 
 * **Physical Locking:** Once connected to active ports, copper cables mechanically lock to prevent accidental removal during factory remodeling or griefing.
+
+* **Damping:** A cable has based on its tier and length a fixed damping value which causes the delay in transportation of an item.
 
 ### 3.2 Fiber-Optic Cables & SFP Transceivers (Backbone)
 When factories scale across multiple halls or high-throughput machines saturate Tier 5 copper, infrastructure shifts to **Fiber-Optic** backbones.
@@ -90,8 +93,9 @@ When factories scale across multiple halls or high-throughput machines saturate 
 
 * **Mandatory SFP Transceivers:** A fiber cable alone cannot transmit data. Both ends of a fiber link must terminate in an **SFP Slot** populated with a matching **SFP Transceiver Module**. Without active transceivers on both sides, the connection remains dead (`LINK_DOWN`).
 
-* **Non-Destructive Upgrades:** Fiber starts where top-tier copper ends (`1024 Mbit/s` / `1G` SFP) and scales upward through `2.5G`, `10G`, and `40G` modules. Once a fiber backbone is laid inside walls or ducts, upgrading network capacity requires only swapping the SFP transceivers at each endpoint—no rewiring needed.
+* **Non-Destructive Upgrades:** Fiber starts where top-tier copper ends (`1024 Mbit/s` / `1G` SFP) and scales upward through `2.5G`, `10G`, and `40G` modules. Once a fiber backbone is laid inside walls or ducts, upgrading network capacity requires only swapping the SFP transceivers at each endpoint—no rewiring needed. For the specific speed both ends should have the same Transceiver Tier. Otherwise the lower tiere defines the speed limit
 
+* **Damping:** A cable has based on its tier and length a fixed damping value which causes the delay in transportation of an item. But it is significantly less than copper
 ---
 
 ### 3.3 Switches, Repeaters & Media Converters (Unified Fabric)
@@ -101,9 +105,9 @@ To branch connections, bridge long distances, or transition between fiber backbo
 
 * **Media Converter (`1x SFP + 1x RJ45`, Pass-Through):** A compact point-to-point bridge used at the edge of a fiber line. Ideal for connecting a remote standalone machine (such as a pump or quarry Digitizer) directly to a fiber backbone without building a full distribution cabinet.
 
-* **Industrial Sub-Distributor (`8x–48x RJ45 + 2x–4x SFP`, Routed):** The backbone of real-world factory halls. Receives high-bandwidth fiber uplinks from the main server room via SFP ports and breaks them out into multiple short, lossless copper runs for local machines and I/O interfaces.
+* **Industrial Sub-Distributor (`8x–48x RJ45 + 2x–4x SFP`, Managed):** The backbone of real-world factory halls. Receives high-bandwidth fiber uplinks from the main server room via SFP ports and breaks them out into multiple short, lossless copper runs for local machines and I/O interfaces.
 
-* **Core Backbone Switch (`16x–32x SFP`, Routed):** High-density rack-mounted switching hardware built for server rooms, interconnecting storage arrays, compute clusters, and hall sub-distributors at multi-gigabit speeds.
+* **Core Backbone Switch (`16x–32x SFP`, Managed):** High-density rack-mounted switching hardware built for server rooms, interconnecting storage arrays, compute clusters, and hall sub-distributors at multi-gigabit speeds.
 ---
 
 ### 3.4 Switching Logic, Virtual Patching & Cable Aesthetics
