@@ -1,0 +1,52 @@
+{
+  "cable_id": "cbl_9f8a2b1c-4d7e-4112-9a0b-3e8f1c7a2045",
+  "schema_version": 1,
+  "medium": {
+    "category": "COPPER",
+    "tier": 3,
+    "base_bandwidth_mbps": 256,
+    "lossless_range_m": 100.0,
+    "dropoff_range_m": 10.0
+  },
+  "endpoints": {
+    "node_a": {
+      "block_pos": [142, 68, -310],
+      "device_uuid": "dev_sub_dist_01",
+      "port_type": "RJ45",
+      "physical_port": "eth0",
+      "virtual_patch_port": "1",
+      "label": "Smelter_Intake_Main"
+    },
+    "node_b": {
+      "block_pos": [168, 71, -285],
+      "device_uuid": "dev_digitizer_04",
+      "port_type": "RJ45",
+      "physical_port": "eth0",
+      "virtual_patch_port": "XYZ:2",
+      "label": "Digitizer_Quarry_East"
+    }
+  },
+  "routing": {
+    "waypoints": [
+      [142, 68, -310],
+      [142, 72, -310],
+      [168, 72, -310],
+      [168, 72, -285],
+      [168, 71, -285]
+    ],
+    "total_length_m": 56.0,
+    "calculated_damping_ticks": 2,
+    "effective_bandwidth_mbps": 256,
+    "link_state": "LINK_UP"
+  },
+  "security": {
+    "owner_uuid": "usr_user",
+    "auth_network_id": "net_main_bunker",
+    "hardware_locked": true
+  },
+  "aesthetics": {
+    "spline_slack": 0.18,
+    "sheathing_style": "armored_industrial",
+    "color_tint": "#D97724"
+  }
+}
