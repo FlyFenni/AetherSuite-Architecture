@@ -1,0 +1,159 @@
+# Aether: SCADA
+## Introduction & Design Philosophy
+**Aether: SCADA** (*Supervisory Control and Data Acquisition*) is the industrial process control, event automation, and live programming expansion for **AetherNet**. While base AetherNet handles deterministic logistics, storage, and promise-based crafting, SCADA turns a connected factory into a reactive, self-regulating industrial plant.
+
+### Core Principles
+- **Real Networked Telemetry (Zero Magic):** SCADA does not poll machines across chunks via invisible links. Every sensor trigger, telemetry readout, and actuator command travels as an actual data packet over AetherNet's physical copper, fiber, or wireless links—subject to bandwidth limits, switch latency (`damping`), and VLAN isolation.
+- **Unified 1×2 Rack Ecosystem:** All SCADA hardware utilizes AetherNet's standardized **1×2 Server Chassis** via specialized Interface Blades, eliminating tick-heavy multiblock validation while preserving modular server-room aesthetics.
+- **Event-Driven over Polling:** Rather than burning server ticks with constant loop checks, SCADA reacts asynchronously to discrete network and hardware events—keeping large multiplayer factories performant.
+- **Real-World Engineering Workflow:** Players can design automation visually via a **Node-RED-style Flow Editor** or write full **Lua** scripts directly inside **Visual Studio Code** using a live local bridge server with real-time network IntelliSense.
+
+---
+
+## 1. SCADA Server Architecture (1×2 Rack Blades)
+Aether: SCADA introduces three specialized 1×2 Server Blades that integrate directly into existing AetherNet racks and Managed Switch VLANs:
+
+### 1.1 Event-Routing Server (Ingest Hook Controller)
+The Event-Routing Server intercepts data packets at the exact moment physical matter enters the digital domain, enabling smart, rule-based logistics before items ever reach general storage.
+
+- **Core Event Triggers:**
+  - `OnDigitalization(item)`: Global network-wide hook fired whenever any connected Digitizer converts an item into a data packet. Ideal for universal trash filtering, priority ore routing, or automatic smelting queues.
+  - `OnDigitalization(item, digitizer)`: Source-aware hook fired with origin metadata. Allows engineers to treat identical items differently depending on where they entered the network (e.g., routing quarry cobblestone to a crusher VLAN while keeping builder cobblestone in main storage).
+- **Pre-Storage Interception:** Intercepted packets can be redirected straight to specific ANI endpoints, isolated storage arrays, or high-speed ICM write-back caches without wasting write cycles (`TBW`) on cold storage drives.
+
+---
+
+### 1.2 Process Routing & Recipe Orchestrator Server
+While AetherNet's base Recipe Server resolves crafting requests generically by machine class (`Typus`) across any available endpoint in the network, the **Process Routing Server** (formerly *Recipe Orchestrator*) gives engineers deterministic control over how, where, and under what conditions patterns are executed. Rather than inventing new recipes, it compiles **Execution Plans** that wrap existing recipe patterns with explicit machine bindings, multi-step sequences, and dynamic failover rules.
+
+- **Runtime Pattern Querying & Orchestration:** Exposes live lookup and compilation hooks (e.g., `listRecipes()`, `getRecipe(id)`, `compileExecutionPlan()`) to inspect registered base patterns and override their default network scheduling behavior without modifying the global Recipe Server.
+- **Deterministic Endpoint Pinning:** Replaces random or round-robin machine selection with explicit hardware targeting. Engineers can bind a crafting step to a specific machine ID, a tagged production line (e.g., `ani_sawmill_line_02`), or an isolated VLAN—ensuring high-priority manufacturing lines are never hijacked by unrelated network orders.
+- **Conditional Fallback & Alternative Recipe Routing:** Supports telemetry- and load-driven execution paths within a single logical job. If a primary machine is saturated, offline, or low on required reagents, the orchestrator automatically reroutes the order to a secondary machine or substitutes an alternative valid recipe for the same output (e.g., prioritizing a standard *Logs-to-Planks* workbench recipe, but seamlessly failing over to a high-speed *Sawmill* recipe if the primary workbench queue is full).
+- **Custom Multi-Step Chaining:** Allows engineers to link discrete base patterns into rigid, ordered production pipelines with explicit intermediate handoffs and custom `retry_timeout` policies compatible with AetherNet's Promise-based Compute Servers.
+
+#### Example Execution Plan (`plan_planks_failover.json`)
+```json
+{
+  "plan_id": "exec:oak_planks_smart",
+  "target_output": "item:oak_planks",
+  "primary_route": {
+    "recipe_id": "recipe:oak_planks_workbench",
+    "target_endpoint": "assembler_workshop_01",
+    "condition": "endpoint.queue_depth < 4 && endpoint.status == 'ONLINE'"
+  },
+  "fallback_routes": [
+    {
+      "priority": 1,
+      "recipe_id": "recipe:oak_planks_sawmill",
+      "target_endpoint": "tag:sawmill_line_alpha",
+      "condition": "endpoint.status == 'ONLINE'",
+      "on_fallback_alert": false
+    }
+  ],
+  "promise_policy": {
+    "retry_timeout": 100,
+    "retry_count": 2,
+    "abort_on_all_busy": false
+  }
+}
+```
+
+---
+
+### 1.3 SCADA Master Controller (Process & Actuator Engine)
+The SCADA Master Controller is the central execution runtime that binds world sensors, AetherNet device states, and physical actuators into deterministic control loops.
+
+- **Sensor-to-Actuator Pipelines:** Listens to registered hardware interrupts and network metrics (switch thermal load, ICM buffer levels, reactor heat, proximity sensors) and dispatches sequenced commands across connected ANIs, Materializers, and third-party API-enabled blocks.
+- **Deterministic Real-Time Prioritization:** Designed to pair with Managed Switch **VLANs** and **QoS priority queues**. Critical control loops (such as reactor SCRAM shutdowns or automated defense turrets) can be isolated on dedicated fiber VLANs so heavy bulk item transfers never delay emergency commands.
+- **Example Industrial Workflows:**
+  - **Automated Perimeter Defense:** `ProximitySensor.onTrigger(entity)` -> `AetherNet.orderItem(turret_materializer, "ammo_mag", 1)` -> `TurretANI.aim(entity.pos)` -> `TurretANI.fire()`.
+  - **Reactor Safety & Load Governor:** `ReactorANI.onTempChange(temp)` -> dynamically modulates coolant pump throughput, throttles fuel rod insertion, and triggers an emergency control-rod drop if thermal thresholds are breached.
+
+---
+
+## 2. Dual Programming Environment: Node-RED & Lua
+To serve both visual systems engineers and seasoned automation programmers without maintaining two separate runtime engines, SCADA unifies visual flow design and text-based scripting on a single **Lua VM**.
+
+### 2.1 Visual Drag-and-Drop Flow Editor (Node-RED Model)
+Accessible directly from the SCADA Master Controller UI, the Flow Editor lets players wire automation logic visually:
+
+- **Node Categories:**
+  - **Trigger Nodes:** Hardware interrupts (`OnDigitalization`, `OnSensorTrigger`, `OnPromiseRejected`, `OnSwitchThrottle`).
+  - **Logic & Filter Nodes:** Threshold switches, rate limiters, payload parsers, regex/tag filters, and state latches.
+  - **Function Nodes:** Embedded inline Lua blocks for custom math or conditional branching inside an otherwise visual flow.
+  - **Action Nodes:** Dispatch orders, toggle ANI states, switch VLAN routes, or emit terminal alerts.
+- **Zero-Overhead Lua Compilation:** Visual flows are not interpreted separately at runtime. Saving a flow compiles the node graph directly into clean, human-readable **Lua**, running on the exact same sandboxed Lua VM as handwritten scripts.
+- **Live Signal Telemetry:** Active paths pulse visually inside the editor whenever events fire, giving immediate diagnostic feedback during factory commissioning.
+- **JSON Blueprint Export:** Entire node graphs serialize as lightweight JSON blueprints for sharing, backup, or version control.
+
+---
+
+### 2.2 VS Code Live Bridge & IDE Integration
+For complex industrial control scripts, Aether: SCADA eliminates cramped in-game text editors via an official **Visual Studio Code Extension** paired with a built-in bridge service.
+
+- **One-Click Local Bridge Server:** Clicking the **VS Code** button inside any SCADA Server spins up a local authenticated HTTP/WebSocket endpoint (`localhost`) secured via a session token and validated against AetherNet's **Auth Server** permissions.
+- **Dynamic Network Tree & Context IntelliSense:** The bridge streams the live topology of the connected AetherNet segment into VS Code. The extension renders a navigable device tree of every connected switch, ANI, sensor, and server—exposing exact device IDs, custom tags, and registered API methods with full **auto-completion and type checking**.
+- **Built-In Standard Library (`aether.*`):** Provides documented bindings for network orchestration, telemetry, and recipe manipulation (`listRecipes()`, `getRecipe(id)`, `orderItem()`, `getVlanLoad()`, `setAniState()`).
+- **Hot-Reload Deployment & Live Console:** Saving a `.lua` file in VS Code (`Ctrl+S`) pushes the updated script straight into the SCADA server, while runtime `print()` logs, Promise rejections, and stack traces stream back into the VS Code output panel in real time.
+
+---
+
+## 3. SCADA Lua & JSON Blueprint Specification
+
+### 3.1 Sample Lua Automation Script (`reactor_governor.lua`)
+```lua
+-- Bound to SCADA Master Controller on VLAN 10 (Control Plane)
+local reactor = aether.device("ani_reactor_core_01")
+local coolant = aether.device("ani_cryo_pump_01")
+local reserve = aether.storage("raid_array_main")
+
+aether.on("telemetry_tick", { interval = 20 }, function()
+    local temp = reactor.getTemperature()
+    local fuelCount = reserve.count("item:uranium_cell")
+
+    if temp >= 850 then
+        reactor.scram()
+        aether.alert("CRITICAL: Reactor core exceeded 850K — SCRAM engaged.")
+        return
+    end
+
+    if temp > 600 then
+        coolant.setFlowRate(1.0)
+    else
+        coolant.setFlowRate(0.35)
+    end
+
+    -- Fallback to alternative fuel recipe if primary stock runs low
+    if fuelCount < 16 and not aether.isCrafting("recipe:uranium_cell_alt") then
+        local altRecipe = aether.getRecipe("recipe:uranium_cell_alt")
+        if altRecipe then
+            aether.dispatchOrder("materializer_reactor_feed", altRecipe.id, 8)
+        end
+    end
+end)
+```
+---
+
+## 3. External Engineering Interface: Local Web-HMI & IDE Bridge
+Rather than forcing complex node graphs, routing tables, and code editors into cramped in-game voxel GUIs, **Aether: SCADA** offloads all visual engineering and scripting workflows to an embedded local web server paired with an official IDE extension. Both interfaces communicate against a unified REST/WebSocket control plane, allowing engineers to manage their factory on a second monitor in real time.
+
+### 3.1 Embedded Local Web-HMI (`localhost`)
+Interacting with any SCADA server blade or Managed Switch (`Light SONiC`) offers an **Open Web Console** action that launches the player's default browser directly into a full-featured web application hosted locally by the Hytale client:
+
+- **Dynamic ANI Device Tree & Capability Discovery:** The Web-HMI renders a live, VLAN-scoped hierarchical tree of every connected **ANI** and AetherNet endpoint across the network. When third-party mods implement the **AetherNet Device API**, their machines automatically publish exposed methods, parameter signatures, and hardware events—populating ready-to-use drag-and-drop Action and Trigger nodes inside the visual editor without requiring hardcoded mod patches. Unintegrated blocks cleanly fall back to standard I/O inspection nodes.
+- **Unified Visual Engineering Suite:**
+  - **Node-RED Flow Studio:** Full-screen drag-and-drop canvas for wiring automation flows, dragging exposed ANI functions directly from the device tree onto the workspace, inspecting live signal pulses, and compiling graphs into Lua.
+  - **Visual Execution Plan Builder:** Interactive routing board for the *Process Routing Server* (mapping primary machines, configuring fallback thresholds, and previewing generated JSON execution plans).
+  - **Live Topology & Switch Patching:** Real-time network graph displaying link utilization, thermal load, VLAN assignments, and drag-and-drop virtual port patching.
+- **Multiplayer Client-Proxy Architecture:** On dedicated multiplayer servers, the local HTTP/WebSocket server runs strictly on the player's client machine (`127.0.0.1`) and tunnels authenticated API requests over standard Hytale network packets to the remote server—requiring zero extra firewall ports or external web hosting by server administrators.
+- **Token-Based Session Security:** The embedded server binds exclusively to `127.0.0.1` (loopback) and enforces strict CORS policies alongside ephemeral session tokens generated at runtime and validated against AetherNet's **Auth Server** role matrix.
+
+---
+
+### 3.2 VS Code Live Bridge & Extension
+For engineers who prefer text-based development, version control, and advanced debugging, the official **Aether: SCADA Visual Studio Code Extension** connects directly to the exact same local bridge API:
+
+- **One-Click Workspace Sync:** Triggering **Connect VS Code** inside the Web-HMI or in-game server UI authenticates the IDE session and mounts the connected AetherNet segment's scripts and JSON blueprints as a live workspace.
+- **Live ANI Tree & Dynamic LuaLS IntelliSense:** Streams the live, permission-filtered ANI device tree into VS Code and dynamically generates **LuaLS type definition stubs** from connected third-party device manifests. Calling `aether.device("ani_reactor_core_01")` immediately provides full auto-completion, parameter types, and inline documentation for every custom function exposed by that specific machine.
+- **Built-In Standard Library (`aether.*`):** Provides documented core bindings for network orchestration, telemetry, and execution-plan manipulation (`listRecipes()`, `getRecipe(id)`, `compileExecutionPlan()`, `orderItem()`, `getVlanLoad()`, `setAniState()`).
+- **Hot-Reload Deployment & Live Console:** Saving a `.lua` script or `.json` execution plan in VS Code (`Ctrl+S`) pushes the updated artifact straight to the active SCADA blade, while runtime `print()` logs, Promise rejections, and stack traces stream back into the VS Code output panel in real time.

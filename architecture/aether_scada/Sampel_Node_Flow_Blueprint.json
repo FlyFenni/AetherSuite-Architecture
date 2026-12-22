@@ -1,0 +1,29 @@
+{
+  "blueprint_id": "scada_ingest_ore_router_v1",
+  "target_vlan": 20,
+  "compiled_lua_hash": "9f84c2e1",
+  "nodes": [
+    {
+      "id": "node_trigger_1",
+      "type": "event.on_digitalization",
+      "config": { "source_filter": "digitizer_quarry_*" }
+    },
+    {
+      "id": "node_switch_2",
+      "type": "logic.tag_switch",
+      "config": { "match_tag": "tag:raw_ore" }
+    },
+    {
+      "id": "node_action_3",
+      "type": "action.route_to_ani",
+      "config": {
+        "target_ani": "ani_smeltery_cluster",
+        "fallback_storage": "icm_buffer_north"
+      }
+    }
+  ],
+  "wires": [
+    { "from": "node_trigger_1", "to": "node_switch_2" },
+    { "from": "node_switch_2", "to": "node_action_3", "port": "matched" }
+  ]
+}
